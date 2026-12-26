@@ -1,0 +1,577 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Amaru Complete — Index & Node Management</title>
+<style>
+:root{
+  --bg:#0b0d12; --bg2:#10131a; --card:#151923; --card2:#1b2130;
+  --border:#242b3d; --fg:#e8ecf4; --muted:#8a93a8; --muted2:#5c6578;
+  --accent:#00d4aa; --accent2:#0a9d81; --blue:#4d9fff; --gold:#e5c07b;
+  --red:#ff5c74; --purple:#c678dd; --radius:12px;
+  --mono:'SF Mono',ui-monospace,'Cascadia Code',Consolas,monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{
+  font-family:'Inter',-apple-system,'Segoe UI',Roboto,sans-serif;
+  background:var(--bg);
+  color:var(--fg); font-size:14px; line-height:1.5;
+}
+.app{position:relative;min-height:100vh;overflow-x:hidden}
+/* ============ SIDEBAR ============ */
+.sidebar{
+  position:fixed;left:0;top:0;bottom:0;width:260px;
+  background:var(--bg2);border-right:1px solid var(--border);
+  padding:20px 14px;display:flex;flex-direction:column;gap:6px;
+}
+.brand{display:flex;align-items:center;gap:10px;padding:4px 8px 18px}
+.brand .logo{
+  width:36px;height:36px;border-radius:10px;flex-shrink:0;
+  background:linear-gradient(135deg,var(--accent),#0a84c8);
+  display:flex;align-items:center;justify-content:center;
+  font-weight:800;color:#04110d;font-size:16px;
+  box-shadow:0 0 18px rgba(0,212,170,.35);
+}
+.brand h1{font-size:15px;font-weight:700}
+.brand p{font-size:11px;color:var(--muted)}
+.nav{display:flex;flex-direction:column;gap:3px;margin-top:8px}
+.nav button{
+  display:flex;align-items:center;gap:8px;width:100%;text-align:left;
+  background:none;border:none;color:var(--muted);font:inherit;font-size:13px;
+  padding:9px 10px;border-radius:8px;cursor:pointer;transition:.15s;
+}
+.nav button:hover{background:var(--card);color:var(--fg)}
+.nav button.active{background:var(--card2);color:var(--fg);box-shadow:inset 2px 0 0 var(--accent)}
+.nav .ico{width:16px;text-align:center;opacity:.9}
+.sidebar .foot{margin-top:auto;padding:8px 0;font-size:10px;color:var(--muted2)}
+/* ============ MAIN ============ */
+main{margin-left:260px;padding:20px 24px 40px;max-width:1100px}
+.view{display:none;animation:fade .25s ease}
+.view.active{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+/* ============ PAGE HEAD ============ */
+.page-head{margin-bottom:18px}
+.page-head h2{font-size:18px;font-weight:700}
+.page-head p{color:var(--muted);font-size:12px;margin-top:2px}
+/* ============ CARDS / GRID ============ */
+.grid{display:grid;gap:12px}
+.g4{grid-template-columns:repeat(4,1fr)}
+.g3{grid-template-columns:repeat(3,1fr)}
+.g2{grid-template-columns:repeat(2,1fr)}
+@media(max-width:1000px){.g4{grid-template-columns:repeat(2,1fr)}.g3{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:640px){.g4,.g3,.g2{grid-template-columns:1fr}}
+/* ============ CARD ============ */
+.card{
+  background:var(--card);border:1px solid var(--border);border-radius:var(--radius);
+  padding:14px 16px;transition:border-color .15s;
+}
+.card:hover{border-color:#2f3950}
+.card .lbl{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.card .val{font-size:16px;font-weight:700;margin-top:4px;word-break:break-all}
+.card .sub{font-size:10px;color:var(--muted2);margin-top:2px}
+/* ============ PANEL ============ */
+.panel{
+  background:var(--card);border:1px solid var(--border);border-radius:var(--radius);
+  padding:16px;margin-bottom:12px;
+}
+.panel h3{font-size:14px;font-weight:700;margin-bottom:3px}
+.panel .desc{color:var(--muted);font-size:11px;margin-bottom:10px}
+/* ============ FORM ============ */
+.field{margin-bottom:8px}
+.field label{display:block;font-size:11px;color:var(--muted);margin-bottom:3px}
+input[type=text],select{
+  width:100%;background:var(--bg2);border:1px solid var(--border);border-radius:7px;
+  padding:7px 9px;color:var(--fg);font:inherit;font-size:12px;outline:none;transition:.15s;
+}
+input[type=text]:focus,select:focus{border-color:var(--accent)}
+input.mono{font-family:var(--mono);font-size:11.5px}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.field{flex:1;min-width:150px}
+.check{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--muted);cursor:pointer;user-select:none}
+.check input{accent-color:var(--accent);width:13px;height:13px}
+/* ============ BUTTONS ============ */
+.btn{
+  display:inline-flex;align-items:center;gap:6px;border:none;border-radius:7px;
+  padding:7px 14px;font:inherit;font-size:12px;font-weight:600;cursor:pointer;transition:.15s;
+}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn-primary{background:var(--accent);color:#04110d}
+.btn-primary:hover:not(:disabled){background:#1ff0c6}
+.btn-blue{background:var(--blue);color:#04101f}
+.btn-blue:hover:not(:disabled){background:#7ab8ff}
+.btn-red{background:var(--red);color:#fff}
+.btn-red:hover:not(:disabled){background:#ff7d92}
+.btn-ghost{background:var(--card2);color:var(--fg);border:1px solid var(--border)}
+.btn-ghost:hover:not(:disabled){border-color:var(--accent)}
+.btn-sm{padding:5px 10px;font-size:11px}
+/* ============ BADGES / DOTS ============ */
+.badge{display:inline-flex;align-items:center;gap:5px;font-size:10px;font-weight:600;
+  padding:2px 8px;border-radius:99px;border:1px solid}
+.badge .dot{width:5px;height:5px;border-radius:50%}
+.b-ok{color:var(--accent);border-color:rgba(0,212,170,.3);background:rgba(0,212,170,.08)}
+.b-ok .dot{background:var(--accent);animation:pulse 2s infinite}
+.b-warn{color:var(--gold);border-color:rgba(229,192,123,.3);background:rgba(229,192,123,.08)}
+.b-warn .dot{background:var(--gold)}
+.b-off{color:var(--muted);border-color:var(--border);background:var(--bg2)}
+.b-off .dot{background:var(--muted2)}
+.b-err{color:var(--red);border-color:rgba(255,92,116,.35);background:rgba(255,92,116,.08)}
+.b-err .dot{background:var(--red)}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
+/* ============ TABLE ============ */
+table{width:100%;border-collapse:collapse;font-size:11px}
+th{text-align:left;color:var(--muted);font-weight:600;font-size:10px;text-transform:uppercase;
+  letter-spacing:.05em;padding:6px 8px;border-bottom:1px solid var(--border)}
+td{padding:6px 8px;border-bottom:1px solid rgba(36,43,61,.5);font-family:var(--mono);font-size:11px;word-break:break-all}
+tr:hover td{background:rgba(0,212,170,.03)}
+/* ============ LOG ============ */
+.logbox{
+  background:#0a0c11;border:1px solid var(--border);border-radius:8px;
+  font-family:var(--mono);font-size:10px;line-height:1.5;
+  padding:8px 10px;height:180px;overflow-y:auto;white-space:pre-wrap;color:#9aa6bd;
+}
+.logbox .l-info{color:#9aa6bd}
+.logbox .l-ok{color:var(--accent)}
+.logbox .l-warn{color:var(--gold)}
+.logbox .l-err{color:var(--red)}
+/* ============ MISC ============ */
+.empty{color:var(--muted2);text-align:center;padding:20px 10px;font-size:12px}
+.toast-wrap{position:fixed;top:12px;right:12px;z-index:99;display:flex;flex-direction:column;gap:6px}
+.toast{
+  background:var(--card2);border:1px solid var(--border);border-left:3px solid;
+  border-radius:8px;padding:8px 12px;font-size:12px;min-width:220px;max-width:340px;
+  box-shadow:0 6px 16px rgba(0,0,0,.45);animation:fade .2s ease
+}
+.toast.err{border-left-color:var(--red)}
+.toast.warn{border-left-color:var(--gold)}
+.kbd{font-family:var(--mono);font-size:10px;background:var(--bg2);border:1px solid var(--border);
+  border-radius:5px;padding:1px 5px;color:var(--muted)}
+.notice{background:rgba(229,192,123,.07);border:1px solid rgba(229,192,123,.25);
+  border-radius:8px;padding:8px 10px;font-size:11px;color:var(--gold);margin-bottom:8px}
+.spinner{width:12px;height:12px;border:2px solid rgba(0,212,170,.25);border-top-color:var(--accent);
+  border-radius:50%;animation:spin .7s linear infinite;display:inline-block}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+/* ============ NODE PANEL ============ */
+.node-panel .status-dots{display:flex;gap:6px;align-items:center;margin-bottom:8px}
+.status-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.status-online{background:var(--accent);animation:pulse 2s infinite}
+.status-offline{background:var(--red)}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- ================= SIDEBAR ================= -->
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="logo">AI</div>
+      <div>
+        <h1>Amaru Complete</h1>
+        <p>Index & Node · Cardano</p>
+      </div>
+    </div>
+
+    <div id="global-status">
+      <span class="badge b-off" id="g-badge"><span class="dot"></span><span id="g-badge-txt">Chưa tải</span></span>
+    </div>
+
+    <nav class="nav">
+      <button class="active" data-view="dash"><span class="ico">◈</span> Tổng quan</button>
+      <button data-view="index"><span class="ico">📊</span> Index</button>
+      <button data-view="node"><span class="ico">⚙️</span> Node</button>
+    </nav>
+
+    <div class="foot">
+      <div id="foot-net">network: —</div>
+      <div id="foot-db">db: —</div>
+    </div>
+  </aside>
+
+  <!-- ================= MAIN ================= -->
+  <main>
+
+    <!-- ============ DASHBOARD ============ -->
+    <section class="view active" id="view-dash">
+      <div class="page-head">
+        <h2>Tổng quan</h2>
+        <p>Index + Node status — cập nhật tự động mỗi 3 giây.</p>
+      </div>
+
+      <div id="dash-hint" class="notice" style="display:none">
+        Chưa có index DB. Hãy vào tab <b>Index</b> để tạo index từ snapshot,
+        sau đó vào tab <b>Node</b> để chạy node.
+      </div>
+
+      <div class="grid g4" style="margin-bottom:10px">
+        <div class="card"><div class="lbl">Network</div><div class="val" id="s-network">—</div><div class="sub" id="s-magic"></div></div>
+        <div class="card"><div class="lbl">Tip Height</div><div class="val" id="s-tip-h">—</div><div class="sub">từ header</div></div>
+        <div class="card"><div class="lbl">Index UTxO</div><div class="val" id="s-utxo">—</div></div>
+        <div class="card"><div class="lbl">Payment assets</div><div class="val" id="s-pay">—</div></div>
+      </div>
+
+      <div class="grid g3">
+        <div class="card"><div class="lbl">Stake assets</div><div class="val" id="s-stake">—</div></div>
+        <div class="card"><div class="lbl">Retention</div><div class="val" id="s-ret">—</div><div class="sub">số block undo</div></div>
+        <div class="card"><div class="lbl">Node height</div><div class="val" id="s-node-h">—</div><div class="sub">node đang chạy</div></div>
+      </div>
+    </section>
+
+    <!-- ============ INDEX ============ -->
+    <section class="view" id="view-index">
+      <div class="page-head">
+        <h2>SQLite Index</h2>
+        <p>Quản lý native assets — init từ snapshot, query, export.</p>
+      </div>
+
+      <div class="notice">
+        ⚠ <b>Phải dừng node Amaru trước khi init</b> — RocksDB bị khóa khi node chạy.
+      </div>
+
+      <div class="panel">
+        <h3>Cấu hình</h3>
+        <div class="row">
+          <div class="field"><label>Thư mục ledger</label><input type="text" id="i-ledger" class="mono" placeholder="E:\Cardano-node\data\mainnet" style="width:100%"></div>
+          <div class="field"><label>Network</label><select id="i-network"><option value="mainnet">mainnet</option><option value="preprod">preprod</option><option value="preview">preview</option></select></div>
+        </div>
+        <div class="row"><div class="check"><input type="checkbox" id="i-force"> Ghi đè DB nếu đã tồn tại (--force)</div></div>
+        <div style="display:flex;gap:8px;margin-top:6px">
+          <button class="btn btn-primary" id="b-init">✦ Khởi tạo Index</button>
+          <button class="btn btn-ghost" id="b-init-status" disabled>Kiểm tra</button>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h3>Kết quả CLI</h3>
+        <div class="logbox" id="i-log">Chưa chạy lệnh nào.</div>
+      </div>
+    </section>
+
+    <!-- ============ NODE ============ -->
+    <section class="view" id="view-node">
+      <div class="page-head">
+        <h2>Dạy Node Amaru</h2>
+        <p>Khởi động, dừng, theo dõi height, sync status.</p>
+      </div>
+
+      <div class="panel">
+        <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px">
+          <div style="display:flex;align-items:center;gap:8px">
+            <span class="badge b-off" id="sy-badge"><span class="dot"></span><span id="sy-badge-txt">Dừng</span></span>
+            <span style="font-size:11px;color:var(--muted)" id="sy-stat"></span>
+          </div>
+          <div style="display:flex;gap:8px">
+            <button class="btn btn-blue" id="b-node-start">▶️ Start Node</button>
+            <button class="btn btn-red" id="b-node-stop" disabled>■ Stop</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h3>Trạng thái node</h3>
+        <div class="status-dots" id="node-status-dots">
+          <div class="status-dot status-offline" id="dot-running"></div>
+          <div class="status-dot status-offline" id="dot-synced"></div>
+        </div>
+        <div style="margin-top:8px">
+          <span>Height: <b id="node-height">—</b></span>
+          <span>Max: <b id="node-max">—</b></span>
+          <span>Sync: <b id="node-sync">—</b></span>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h3>Log node</h3>
+        <div class="logbox" id="node-log">Chưa có log node.</div>
+      </div>
+    </section>
+
+    <!-- ============ EXPORT ============ -->
+    <section class="view" id="view-export">
+      <div class="page-head">
+        <h2>Xuất dữ liệu</h2>
+        <p>Đổ toàn bộ index ra file JSON.</p>
+      </div>
+
+      <div class="panel">
+        <div class="field"><label>Đường dẫn file</label><input type="text" id="ex-path" class="mono" value="amaru-export.json" style="width:100%"></div>
+        <div style="display:flex;gap:8px;align-items:center">
+          <button class="btn btn-primary" id="b-export">↥ Xuất JSON</button>
+          <a class="btn btn-ghost" id="ex-download" style="display:none;text-decoration:none;" href="#" download>Tải</a>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h3>Preview</h3>
+        <div class="logbox" id="ex-log">Chưa xuất.</div>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<div class="toast-wrap" id="toasts"></div>
+
+<script>
+/* ============================================================
+   Amaru Complete Web UI — Vanilla JS, đáp ứng view switching
+   ============================================================ */
+const $ = (id) => document.getElementById(id);
+const $$ = (sel) => document.querySelectorAll(sel);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmtN = (n) => (n === null || n === undefined || n === "") ? "—" : Number(n).toLocaleString("vi-VN");
+const short = (s, n = 14) => !s ? "—" : (s.length <= n ? s : s.slice(0, n) + "…");
+const hexToBytes = (h) => { const a = new Uint8Array(h.length / 2); for (let i = 0; i < a.length; i++) a[i] = parseInt(h.substr(i * 2, 2), 16); return a; };
+
+/* ---------- toast ---------- */
+function toast(msg, type = "ok") {
+  const t = document.createElement("div");
+  t.className = "toast" + (type === "err" ? " err" : type === "warn" ? " warn" : "");
+  t.textContent = msg;
+  $("toasts").appendChild(t);
+  setTimeout(() => { t.style.opacity = "0"; t.style.transition = "opacity .3s"; setTimeout(() => t.remove(), 320); }, 4000);
+}
+
+/* ---------- view switching ---------- */
+document.querySelectorAll(".nav button").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".nav button").forEach(b => b.classList.remove("active"));
+    document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
+    btn.classList.add("active");
+    $(`view-${btn.dataset.view}`).classList.add("active");
+  });
+});
+
+/* ---------- api helper ---------- */
+async function api(path, opts = {}) {
+  const res = await fetch(path, {
+    headers: { "Content-Type": "application/json" },
+    ...opts,
+    body: opts.body ? JSON.stringify(opts.body) : undefined,
+  });
+  let data;
+  try { data = await res.json(); } catch { data = { error: "Phản hồi không JSON (HTTP " + res.status + ")" }; }
+  if (!res.ok || data.error) throw new Error(data.error || ("HTTP " + res.status));
+  return data;
+}
+
+function logLine(box, msg, cls = "l-info") {
+  const b = $(box);
+  const line = document.createElement("div");
+  line.className = cls;
+  line.textContent = msg;
+  b.appendChild(line);
+  while (b.childNodes.length > 500) b.removeChild(b.firstChild);
+  b.scrollTop = b.scrollHeight;
+}
+
+/* ============================================================
+   GLOBAL STATUS POLL
+   ============================================================ */
+let lastStatus = null;
+async function refreshStatus(silent = true) {
+  try {
+    const s = await api("/api/status");
+    lastStatus = s;
+    // global badge
+    const gb = $("g-badge"), gt = $("g-badge-txt");
+    if (s.initialized) { gb.className = "badge b-ok"; gt.textContent = "Index OK"; }
+    else { gb.className = "badge b-warn"; gt.textContent = "Chưa init"; }
+    $("foot-net").textContent = "network: " + (s.network || "—");
+    $("foot-db").textContent = "db: " + (s.db_file ? short(s.db_file, 28) : "—");
+
+    // dashboard
+    $("s-network").textContent = s.network || "—";
+    $("s-magic").textContent = s.db_file ? short(s.db_file, 30) : "";
+    $("s-tip-h").textContent = s.tip_height !== null ? fmtN(s.tip_height) : "—";
+    $("s-tip-s").textContent = fmtN(s.tip_slot);
+    $("s-tip-hash").textContent = s.tip_hash ? "hash " + short(s.tip_hash, 16) : "";
+    $("s-base").textContent = fmtN(s.baseline_slot);
+    $("s-base-hash").textContent = s.baseline_hash ? "hash " + short(s.baseline_hash, 16) : "";
+    $("s-utxo").textContent = fmtN(s.counts?.asset_utxos);
+    $("s-pay").textContent = fmtN(s.counts?.payment_assets);
+    $("s-stake").textContent = fmtN(s.counts?.stake_assets);
+    $("s-ret").textContent = fmtN(s.retention);
+    $("s-pruned").textContent = s.pruned ? "Rồi" : "Chưa";
+
+    // node state
+    const ns = s.node;
+    $("node-height").textContent = ns.height !== null ? fmtN(ns.height) : "—";
+    $("node-max").textContent = ns.max_height !== null ? fmtN(ns.max_height) : "—";
+    $("node-sync").textContent = ns.summary || "—";
+
+    const dotRunning = $("dot-running"), dotSynced = $("dot-synced");
+    if (ns.running) {
+      dotRunning.className = "status-dot status-online";
+      dotRunning.title = "Đang chạy";
+      dotSynced.className = "status-dot status-online";
+      dotSynced.title = "Đã sync";
+    } else {
+      dotRunning.className = "status-dot status-offline";
+      dotRunning.title = "Dừng";
+      dotSynced.className = "status-dot status-offline";
+      dotSynced.title = "Chưa sync";
+    }
+    $("b-node-start").disabled = ns.running;
+    $("b-node-stop").disabled = !ns.running;
+  } catch (e) {
+    if (!silent) toast("Lỗi trạng thái: " + e.message, "err");
+  }
+}
+setInterval(refreshStatus, 3000);
+refreshStatus();
+
+/* ============================================================
+   INDEX TAB
+   ============================================================ */
+$("b-init").addEventListener("click", async () => {
+  const ledger = $("i-ledger").value.trim();
+  if (!ledger) return toast("Nhập thư mục ledger trước.", "warn");
+  const btn = $("b-init");
+  btn.disabled = true; btn.innerHTML = '<span class="spinner"></span> Đang khởi tạo…';
+  logLine("i-log", "$ amaru-index init --ledger-dir " + ledger + " --network " + $("i-network").value, "l-info");
+  try {
+    const r = await api("/api/init", { method: "POST", body: {
+      ledger_dir: ledger, network: $("i-network").value, force: $("i-force").checked } });
+    (r.output || "").split("\n").filter(Boolean).forEach(l => logLine("i-log", l, r.success ? "l-ok" : "l-err"));
+    if (r.success) { toast("Khởi tạo thành công!", "ok"); refreshStatus(false); }
+    else toast("Khởi tạo thất bại — xem log.", "err");
+  } catch (e) {
+    logLine("i-log", "Lỗi: " + e.message, "l-err");
+    toast(e.message, "err");
+  } finally { btn.disabled = false; btn.textContent = "✦ Khởi tạo Index"; }
+});
+$("b-init-status").addEventListener("click", () => { refreshStatus(false); toast("Làm mới trạng thái."); });
+
+$("b-query-address").addEventListener("click", async () => {
+  const addr = $("qa-input").value.trim().replace(/^0x/, "");
+  if (!addr) return toast("Nhập address.", "warn");
+  try {
+    const r = await api("/api/query/address", { method: "POST", body: { address: addr } });
+    const total = r.assets.reduce((a, r) => a + BigInt(r.quantity || 0), 0n);
+    let html = `<p style="font-size:11px;color:var(--muted);margin-bottom:6px">Address: ` + short(addr, 20) + ` — <b>${r.assets.length}</b> dòng · tổng qty <b style="color:var(--accent)">${total.toLocaleString("vi-VN")}</b></p>`;
+    html += `<div style="max-height:300px;overflow:auto"><table><thead><tr><th>Policy</th><th>Asset</th><th>Qty</th></tr></thead><tbody>`;
+    for (const r of r.assets.slice(0, 100)) {
+      html += `<tr><td>${esc(r.policy)}</td><td>${esc(r.asset_name)}</td><td class="q">${esc(BigInt(r.quantity).toLocaleString("vi-VN"))}</td></tr>`;
+    }
+    html += `</tbody></div></table>`;
+    if (r.assets.length > 100) html += `<p style="color:var(--muted2);font-size:10px;margin-top:4px">…và ${r.assets.length - 100} dòng nữa.</p>`;
+    $("q-result").innerHTML = html;
+  } catch (e) { toast(e.message, "err"); }
+});
+$("b-qs").addEventListener("click", async () => {
+  const hash = $("qs-input").value.trim();
+  if (!hash) return toast("Nhập stake hash.", "warn");
+  if (hash.length !== 56) return toast("Hash phải 56 ký tự hex (28 bytes).", "warn");
+  try {
+    const r = await api("/api/query/stake", { method: "POST", body: { kind: parseInt($("qs-kind").value), hash } });
+    let html = "";
+    if (!r.assets.length) { $("q-result").innerHTML = '<div class="empty">Không tìm thấy stake assets.</div>'; return; }
+    const total = r.assets.reduce((a, r) => a + BigInt(r.quantity || 0), 0n);
+    html += `<p style="font-size:11px;color:var(--muted);margin-bottom:6px">Stake kind=${$("qs-kind").value}, hash: ` + short(hash, 14) + ` · <b>${r.assets.length}</b> dòng · tổng qty <b style="color:var(--accent)">${total.toLocaleString("vi-VN")}</b></p>`;
+    html += `<div style="max-height:300px;overflow:auto"><table><thead><tr><th>Policy</th><th>Asset</th><th>Qty</th></tr></thead><tbody>`;
+    for (const r of r.assets.slice(0, 100)) {
+      html += `<tr><td>${esc(r.policy)}</td><td>${esc(r.asset_name)}</td><td class="q">${esc(BigInt(r.quantity).toLocaleString("vi-VN"))}</td></tr>`;
+    }
+    html += `</tbody></div></table>`;
+    if (r.assets.length > 100) html += `<p style="color:var(--muted2);font-size:10px;margin-top:4px">…và ${r.assets.length - 100} dòng nữa.</p>`;
+    $("q-result").innerHTML = html;
+  } catch (e) { toast(e.message, "err"); }
+});
+
+/* ============================================================
+   NODE TAB
+   ============================================================ */
+$("b-node-start").addEventListener("click", async () => {
+  const btn = $("b-node-start");
+  btn.disabled = true; btn.innerHTML = '<span class="spinner"></span> Đang start…';
+  try {
+    const r = await api("/api/node/start", { method: "POST", body: { network: $("sy-network").value } });
+    toast("Đã bắt đầu node.", "ok");
+    // poll state
+    pollNodeState();
+  } catch (e) { toast(e.message, "err"); } finally { btn.disabled = false; btn.innerHTML = "▶️ Start Node"; }
+});
+$("b-node-stop").addEventListener("click", async () => {
+  if (confirm("Bạn có chắc muốn dừng node?")) {
+    const btn = $("b-node-stop");
+    btn.disabled = true; btn.innerHTML = 'Đang dừng…';
+    try { await api("/api/node/stop"); } catch (e) { toast(e.message, "err"); }
+    pollNodeState();
+    btn.disabled = false; btn.innerHTML = "■ Stop";
+  }
+});
+
+function pollNodeState() {
+  clearInterval(nodePollTimer);
+  nodePollTimer = setInterval(async () => {
+    try {
+      const s = await api("/api/node/state");
+      const logs = s.logs.slice(-20);
+      const dotRunning = $("dot-running"), dotSynced = $("dot-synced");
+      if (s.running) {
+        dotRunning.className = "status-dot status-online"; dotRunning.title = "Đang chạy";
+        dotSynced.className = "status-dot status-online"; dotSynced.title = "Đã sync";
+        $("node-height").textContent = fmtN(s.height);
+        $("node-max").textContent = fmtN(s.max_height);
+        $("node-sync").textContent = s.summary || "";
+      } else {
+        dotRunning.className = "status-dot status-offline"; dotRunning.title = "Dừng";
+        dotSynced.className = "status-dot status-offline"; dotSynced.title = "Chưa sync";
+        $("node-height").textContent = "—";
+        $("node-max").textContent = "—";
+        $("node-sync").textContent = "";
+      }
+      // append logs
+      const logbox = $("node-log");
+      // remove oldest if too many
+      while (logbox.childNodes.length > 100) logbox.removeChild(logbox.firstChild);
+      logs.forEach(l => {
+        const div = document.createElement("div");
+        div.className = "l-" + l.cls;
+        div.textContent = l.text;
+        logbox.appendChild(div);
+      });
+    } catch { /* ignore */ }
+  }, 1500);
+}
+nodePollTimer = setInterval(pollNodeState, 1500);
+
+/* ============================================================
+   EXPORT
+   ============================================================ */
+$("b-export").addEventListener("click", async () => {
+  const path = $("ex-path").value.trim();
+  if (!path) return toast("Nhập đường dẫn file.", "warn");
+  const btn = $("b-export");
+  btn.disabled = true; btn.innerHTML = '<span class="spinner"></span> Đang xuất…';
+  $("ex-log").textContent = "";
+  try {
+    const r = await api("/api/export", { method: "POST", body: { path } });
+    logLine("ex-log", `Đã ghi ${r.path}`, "l-ok");
+    logLine("ex-log", `Size: ${r.size_text} · UTxO: ${fmtN(r.counts.asset_utxos)} · Stake: ${fmtN(r.counts.stake_assets)}`, "l-info");
+    $("ex-download").style.display = "";
+    $("ex-download").href = "/api/export/download?path=" + encodeURIComponent(r.path);
+    toast("Xuất thành công!", "ok");
+  } catch (e) {
+    logLine("ex-log", "Lỗi: " + e.message, "l-err");
+    toast(e.message, "err");
+  } finally { btn.disabled = false; btn.textContent = "↥ Xuất JSON"; }
+});
+
+/* ============================================================
+   INITIALIZE
+   ============================================================ */
+document.addEventListener("DOMContentLoaded", () => {
+  refreshStatus();
+  // auto-switch to dash if no index
+  setTimeout(() => {
+    if (!$("g-badge").classList.contains("b-ok")) {
+      $("dash-hint").style.display = "block";
+    }
+  }, 1500);
+});
+</script>
+</body>
+</html>
