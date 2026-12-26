@@ -1,0 +1,6 @@
+{
+  "network": "mainnet",
+  "data_root": "E:\\Cardano-node\\data",
+  "binary_path": "E:\\Cardano-node\\amaru-gui\\bin\\amaru-10.11.20261217-windows-x86_64\\bin\\amaru.exe",
+  "window_geometry": "1536x793+11+101"
+}

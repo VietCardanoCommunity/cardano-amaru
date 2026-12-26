@@ -1,0 +1,11 @@
+started preprod node pid: 10708
+EXITED unexpectedly rc: 1
+kinds: {"log": 7, "process_error": 1, "process_exit": 1}
+SAMPLE process_error -> {"schema": "error", "target": "amaru::cli", "fields": {"cause": "Corruption: Bad table magic number: expected 986351839037704", "description": "Corruption: Bad table magic number: expected 986351839037704"}}
+SAMPLE process_exit -> {"schema": null, "target": null, "fields": {}}
+epoch: None density: None kes: None tip_txs: None
+mempool: 0 0 acc: 0 rej: 0
+latency pct (1s/3s/5s/n): (None, None, None, 0)
+peers conn/known: (0, 0) top: []
+bps: 0.0
+stopped, running: False
